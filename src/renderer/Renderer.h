@@ -1,10 +1,16 @@
 #pragma once
 
+#include "geometry/Mesh.h"
 #include "renderer/GraphRenderer.h"
+#include "renderer/Material.h"
+#include "renderer/PrimitiveRenderer.h"
+#include "renderer/Shader.h"
 
 #include <glm/vec4.hpp>
 
+#include <chrono>
 #include <cstdint>
+#include <memory>
 
 namespace neurovis
 {
@@ -36,8 +42,26 @@ public:
     [[nodiscard]] const RenderStats& Stats() const;
 
 private:
+    void RenderGrid(const Camera& camera, float aspectRatio);
+    void RenderAxis(const Camera& camera, float aspectRatio);
+    void RenderPrimitives(const Camera& camera, float aspectRatio);
+    void RenderDebugUI(const Camera& camera);
+    void UpdateFrameTiming();
+
     GraphRenderer graphRenderer_;
+    PrimitiveRenderer primitiveRenderer_;
+    Shader gridShader_;
+    Shader axisShader_;
+    Shader sphereShader_;
+    std::unique_ptr<Mesh> gridMesh_;
+    std::unique_ptr<Mesh> axisMesh_;
+    std::unique_ptr<Mesh> sphereMesh_;
+    Material sphereMaterial_;
     RenderStats stats_;
     glm::vec4 clearColor_{0.025F, 0.027F, 0.032F, 1.0F};
+    std::chrono::steady_clock::time_point lastFrameTime_{};
+    float fps_{0.0F};
+    float frameTimeMs_{0.0F};
+    float currentAspectRatio_{1.0F};
 };
 }
