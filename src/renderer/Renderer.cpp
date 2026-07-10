@@ -13,11 +13,10 @@
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_opengl3.h>
 
-#include <glm/gtc/matrix_transform.hpp>
-
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 
 namespace neurovis
@@ -82,12 +81,11 @@ void Renderer::BeginFrame(const Window& window)
 
 void Renderer::RenderScene(const Scene& scene, const Camera& camera)
 {
-    (void)scene;
-
+    const Graph& graph = scene.GetGraph();
     RenderGrid(camera, currentAspectRatio_);
     RenderAxis(camera, currentAspectRatio_);
-    RenderPrimitives(camera, currentAspectRatio_);
-    RenderDebugUI(camera);
+    RenderPrimitives(graph, camera, currentAspectRatio_);
+    RenderDebugUI(camera, graph);
 }
 
 void Renderer::EndFrame()
@@ -134,27 +132,27 @@ void Renderer::RenderAxis(const Camera& camera, const float aspectRatio)
     glLineWidth(1.0F);
 }
 
-void Renderer::RenderPrimitives(const Camera& camera, const float aspectRatio)
+void Renderer::RenderPrimitives(const Graph& graph, const Camera& camera, const float aspectRatio)
 {
     if (!sphereMesh_ || sphereMesh_->IsEmpty())
     {
         return;
     }
 
-    const glm::mat4 model = glm::translate(glm::mat4{1.0F}, glm::vec3{0.0F, 1.0F, 0.0F});
-    const PrimitiveRenderResult result = primitiveRenderer_.RenderSphere(
-        *sphereMesh_,
-        sphereShader_,
+    graphStats_ = graphRenderer_.RenderGraph(
+        graph,
         camera,
         aspectRatio,
-        model,
-        sphereMaterial_);
+        primitiveRenderer_,
+        *sphereMesh_,
+        sphereShader_,
+        gridShader_);
 
-    stats_.drawCalls += result.drawCalls;
-    stats_.triangleCount += result.triangleCount;
+    stats_.drawCalls += graphStats_.drawCalls;
+    stats_.triangleCount += graphStats_.triangleCount;
 }
 
-void Renderer::RenderDebugUI(const Camera& camera)
+void Renderer::RenderDebugUI(const Camera& camera, const Graph& graph)
 {
     ImGui::Begin("NeuroVis3D Debug");
     ImGui::Text("FPS: %.1f", fps_);
@@ -162,6 +160,20 @@ void Renderer::RenderDebugUI(const Camera& camera)
     ImGui::Separator();
     ImGui::Text("Draw Calls: %u", stats_.drawCalls);
     ImGui::Text("Triangle Count: %u", stats_.triangleCount);
+    ImGui::Separator();
+    ImGui::Text("Node Count: %zu", graph.NodeCount());
+    ImGui::Text("Edge Count: %zu", graph.EdgeCount());
+    ImGui::Text("Rendered Nodes: %u", graphStats_.renderedNodes);
+    ImGui::Text("Rendered Edges: %u", graphStats_.renderedEdges);
+    const std::optional<std::uint32_t> selectedNode = graph.SelectedNodeId();
+    if (selectedNode.has_value())
+    {
+        ImGui::Text("Selected Node: %u", *selectedNode);
+    }
+    else
+    {
+        ImGui::TextUnformatted("Selected Node: none");
+    }
     ImGui::Separator();
     const glm::vec3& position = camera.Position();
     const glm::vec3& target = camera.Target();

@@ -2,6 +2,7 @@
 
 #include "camera/Camera.h"
 #include "geometry/Mesh.h"
+#include "geometry/MeshFactory.h"
 #include "renderer/Material.h"
 #include "renderer/Shader.h"
 
@@ -9,6 +10,7 @@
 #include <glm/vec3.hpp>
 
 #include <cstdint>
+#include <memory>
 
 namespace neurovis
 {
@@ -42,6 +44,26 @@ public:
         PrimitiveRenderResult result;
         result.drawCalls = 1;
         result.triangleCount = mesh.TriangleCount();
+        return result;
+    }
+
+    [[nodiscard]] PrimitiveRenderResult RenderLine(const Shader& shader,
+                                                   const Camera& camera,
+                                                   float aspectRatio,
+                                                   const glm::vec3& start,
+                                                   const glm::vec3& end,
+                                                   const glm::vec3& color) const
+    {
+        const std::unique_ptr<Mesh> lineMesh = MeshFactory::CreateLine(start, end, color);
+
+        shader.Use();
+        shader.SetMat4("uView", camera.ViewMatrix());
+        shader.SetMat4("uProjection", camera.ProjectionMatrix(aspectRatio));
+
+        lineMesh->Draw();
+
+        PrimitiveRenderResult result;
+        result.drawCalls = 1;
         return result;
     }
 };

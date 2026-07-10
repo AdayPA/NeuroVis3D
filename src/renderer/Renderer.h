@@ -15,6 +15,7 @@
 namespace neurovis
 {
 class Camera;
+class Graph;
 class Scene;
 class Window;
 
@@ -44,8 +45,8 @@ public:
 private:
     void RenderGrid(const Camera& camera, float aspectRatio);
     void RenderAxis(const Camera& camera, float aspectRatio);
-    void RenderPrimitives(const Camera& camera, float aspectRatio);
-    void RenderDebugUI(const Camera& camera);
+    void RenderPrimitives(const Graph& graph, const Camera& camera, float aspectRatio);
+    void RenderDebugUI(const Camera& camera, const Graph& graph);
     void UpdateFrameTiming();
 
     GraphRenderer graphRenderer_;
@@ -57,6 +58,7 @@ private:
     std::unique_ptr<Mesh> axisMesh_;
     std::unique_ptr<Mesh> sphereMesh_;
     Material sphereMaterial_;
+    GraphRenderStats graphStats_;
     RenderStats stats_;
     glm::vec4 clearColor_{0.025F, 0.027F, 0.032F, 1.0F};
     std::chrono::steady_clock::time_point lastFrameTime_{};
