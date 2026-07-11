@@ -27,28 +27,6 @@ GraphRenderStats GraphRenderer::RenderGraph(const Graph& graph,
     stats.renderedEdges = edgeStats.renderedEdges;
     stats.renderedNodes = nodeStats.renderedNodes;
 
-    for (const Node& node : graph.Nodes())
-    {
-        if (!node.visible || !node.childGraph)
-        {
-            continue;
-        }
-
-        const GraphRenderStats childStats = RenderGraph(
-            *node.childGraph,
-            camera,
-            aspectRatio,
-            primitiveRenderer,
-            nodeMesh,
-            nodeShader,
-            edgeShader);
-
-        stats.drawCalls += childStats.drawCalls;
-        stats.triangleCount += childStats.triangleCount;
-        stats.renderedEdges += childStats.renderedEdges;
-        stats.renderedNodes += childStats.renderedNodes;
-    }
-
     return stats;
 }
 

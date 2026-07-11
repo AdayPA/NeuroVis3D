@@ -1,6 +1,7 @@
 #pragma once
 
 #include "graph/Graph.h"
+#include "view/GraphNavigator.h"
 
 #include <glm/vec3.hpp>
 
@@ -20,6 +21,9 @@ public:
 
     void Update(float deltaSeconds);
     void SetActiveDemo(DemoScene demo);
+    bool SelectNodeAt(const Camera& camera, float aspectRatio, int viewportWidth, int viewportHeight, double mouseX, double mouseY);
+    bool EnterSelectedChild();
+    bool NavigateBack();
 
     [[nodiscard]] const Graph& GetGraph() const;
     [[nodiscard]] Graph& GetGraph();
@@ -27,6 +31,9 @@ public:
     [[nodiscard]] glm::vec3 GraphCenter() const;
     [[nodiscard]] float GraphRadius() const;
     [[nodiscard]] bool ConsumeCameraFrameRequest();
+    [[nodiscard]] bool CanNavigateBack() const;
+    [[nodiscard]] const Node* SelectedNode() const;
+    [[nodiscard]] GraphView CurrentView() const;
 
 private:
     void Rebuild();
@@ -36,6 +43,7 @@ private:
     [[nodiscard]] static Graph BuildDendroNNDemo();
 
     Graph graph_;
+    GraphNavigator navigator_;
     DemoScene activeDemo_{DemoScene::MLP};
     glm::vec3 graphCenter_{0.0F, 1.0F, 0.0F};
     float graphRadius_{6.0F};

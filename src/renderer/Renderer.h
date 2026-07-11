@@ -47,6 +47,7 @@ private:
     void RenderAxis(const Camera& camera, float aspectRatio);
     void RenderPrimitives(const Graph& graph, const Camera& camera, float aspectRatio);
     void RenderDebugUI(const Camera& camera, Scene& scene, const Graph& graph);
+    void ProcessGraphInteraction(Scene& scene, const Camera& camera);
     void UpdateFrameTiming();
 
     GraphRenderer graphRenderer_;

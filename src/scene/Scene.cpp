@@ -71,14 +71,50 @@ void Scene::SetActiveDemo(const DemoScene demo)
     Rebuild();
 }
 
+bool Scene::SelectNodeAt(const Camera& camera,
+                         const float aspectRatio,
+                         const int viewportWidth,
+                         const int viewportHeight,
+                         const double mouseX,
+                         const double mouseY)
+{
+    return navigator_.SelectNodeAt(camera, aspectRatio, viewportWidth, viewportHeight, mouseX, mouseY);
+}
+
+bool Scene::EnterSelectedChild()
+{
+    const bool entered = navigator_.EnterSelectedChild();
+    if (entered)
+    {
+        UpdateBounds();
+        cameraFrameRequested_ = true;
+    }
+
+    return entered;
+}
+
+bool Scene::NavigateBack()
+{
+    const bool navigated = navigator_.GoBack();
+    if (navigated)
+    {
+        UpdateBounds();
+        cameraFrameRequested_ = true;
+    }
+
+    return navigated;
+}
+
 const Graph& Scene::GetGraph() const
 {
-    return graph_;
+    const Graph* graph = navigator_.CurrentView().CurrentGraph();
+    return graph != nullptr ? *graph : graph_;
 }
 
 Graph& Scene::GetGraph()
 {
-    return graph_;
+    Graph* graph = navigator_.CurrentView().MutableGraph();
+    return graph != nullptr ? *graph : graph_;
 }
 
 DemoScene Scene::ActiveDemo() const
@@ -103,6 +139,21 @@ bool Scene::ConsumeCameraFrameRequest()
     return requested;
 }
 
+bool Scene::CanNavigateBack() const
+{
+    return navigator_.CanGoBack();
+}
+
+const Node* Scene::SelectedNode() const
+{
+    return navigator_.SelectedNode();
+}
+
+GraphView Scene::CurrentView() const
+{
+    return navigator_.CurrentView();
+}
+
 void Scene::Rebuild()
 {
     switch (activeDemo_)
@@ -118,13 +169,16 @@ void Scene::Rebuild()
             break;
     }
 
+    navigator_.SetRoot(&graph_);
     UpdateBounds();
     cameraFrameRequested_ = true;
 }
 
 void Scene::UpdateBounds()
 {
-    if (graph_.Empty())
+    const Graph& currentGraph = GetGraph();
+
+    if (currentGraph.Empty())
     {
         graphCenter_ = {0.0F, 1.0F, 0.0F};
         graphRadius_ = 6.0F;
@@ -135,7 +189,7 @@ void Scene::UpdateBounds()
     glm::vec3 maxBounds{std::numeric_limits<float>::lowest()};
     bool hasVisibleNode = false;
 
-    AccumulateBounds(graph_, minBounds, maxBounds, hasVisibleNode);
+    AccumulateBounds(currentGraph, minBounds, maxBounds, hasVisibleNode);
 
     if (!hasVisibleNode)
     {
@@ -182,38 +236,57 @@ Graph Scene::BuildCNNDemo()
 Graph Scene::BuildDendroNNDemo()
 {
     Graph graph;
-    graph.Reserve(17, 16);
+    graph.Reserve(2, 1);
 
     Node& network = AddTypedNode(graph, {-4.2F, 1.0F, 0.0F}, NodeType::Input, 0.36F);
-    Node& neuron = AddTypedNode(graph, {-2.8F, 1.0F, 0.0F}, NodeType::Dense, 0.38F);
-    Node& soma = AddTypedNode(graph, {-1.2F, 1.0F, 0.0F}, NodeType::Soma, 0.44F);
+    Node& neuron = AddTypedNode(graph, {-2.4F, 1.0F, 0.0F}, NodeType::Dense, 0.46F);
 
     graph.AddEdge(network.id, neuron.id, EdgeType::Connection, 1.0F, {0.70F, 0.74F, 0.86F});
-    graph.AddEdge(neuron.id, soma.id, EdgeType::Internal, 1.0F, {0.82F, 0.82F, 0.88F});
-
     neuron.childGraph = std::make_shared<Graph>();
-    soma.childGraph = std::make_shared<Graph>();
+    neuron.selected = true;
+
+    Graph& neuronGraph = *neuron.childGraph;
+    neuronGraph.Reserve(4, 3);
+    Node& soma = AddTypedNode(neuronGraph, {-1.5F, 1.0F, 0.0F}, NodeType::Soma, 0.44F);
 
     constexpr std::array<float, 3> dendriteZ{-1.7F, 0.0F, 1.7F};
     for (std::size_t dendriteIndex = 0; dendriteIndex < dendriteZ.size(); ++dendriteIndex)
     {
         const float z = dendriteZ[dendriteIndex];
-        Node& dendrite = AddTypedNode(graph, {0.5F, 1.0F, z}, NodeType::Dendrite, 0.34F);
+        Node& dendrite = AddTypedNode(neuronGraph, {0.8F, 1.0F, z}, NodeType::Dendrite, 0.36F);
         dendrite.childGraph = std::make_shared<Graph>();
-        graph.AddEdge(soma.id, dendrite.id, EdgeType::Dendritic, 1.0F, {0.25F, 0.95F, 0.98F});
+        neuronGraph.AddEdge(soma.id, dendrite.id, EdgeType::Dendritic, 1.0F, {0.25F, 0.95F, 0.98F});
 
         dendrite.childGraph->Reserve(4, 3);
-        Node& add = AddTypedNode(*dendrite.childGraph, {2.0F, 1.0F, z - 0.45F}, NodeType::Operation, 0.28F);
-        Node& relu = AddTypedNode(*dendrite.childGraph, {3.1F, 1.0F, z - 0.15F}, NodeType::Activation, 0.28F);
-        Node& multiply = AddTypedNode(*dendrite.childGraph, {4.2F, 1.0F, z + 0.15F}, NodeType::Operation, 0.28F);
-        Node& sigmoid = AddTypedNode(*dendrite.childGraph, {5.3F, 1.0F, z + 0.45F}, NodeType::Activation, 0.28F);
+        Graph& operationGraph = *dendrite.childGraph;
 
-        dendrite.childGraph->AddEdge(add.id, relu.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
-        dendrite.childGraph->AddEdge(relu.id, multiply.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
-        dendrite.childGraph->AddEdge(multiply.id, sigmoid.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
+        if (dendriteIndex == 0)
+        {
+            Node& add = AddTypedNode(operationGraph, {-2.4F, 1.0F, 0.0F}, NodeType::Operation, 0.30F);
+            Node& multiply = AddTypedNode(operationGraph, {-0.8F, 1.0F, 0.0F}, NodeType::Operation, 0.30F);
+            Node& sigmoid = AddTypedNode(operationGraph, {0.8F, 1.0F, 0.0F}, NodeType::Activation, 0.30F);
+            operationGraph.AddEdge(add.id, multiply.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
+            operationGraph.AddEdge(multiply.id, sigmoid.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
+        }
+        else if (dendriteIndex == 1)
+        {
+            Node& max = AddTypedNode(operationGraph, {-2.4F, 1.0F, 0.0F}, NodeType::Operation, 0.30F);
+            Node& tanh = AddTypedNode(operationGraph, {-0.8F, 1.0F, 0.0F}, NodeType::Activation, 0.30F);
+            Node& abs = AddTypedNode(operationGraph, {0.8F, 1.0F, 0.0F}, NodeType::Operation, 0.30F);
+            operationGraph.AddEdge(max.id, tanh.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
+            operationGraph.AddEdge(tanh.id, abs.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
+        }
+        else
+        {
+            Node& add = AddTypedNode(operationGraph, {-3.0F, 1.0F, 0.0F}, NodeType::Operation, 0.30F);
+            Node& relu = AddTypedNode(operationGraph, {-1.5F, 1.0F, 0.0F}, NodeType::Activation, 0.30F);
+            Node& multiply = AddTypedNode(operationGraph, {0.0F, 1.0F, 0.0F}, NodeType::Operation, 0.30F);
+            Node& sigmoid = AddTypedNode(operationGraph, {1.5F, 1.0F, 0.0F}, NodeType::Activation, 0.30F);
+            operationGraph.AddEdge(add.id, relu.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
+            operationGraph.AddEdge(relu.id, multiply.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
+            operationGraph.AddEdge(multiply.id, sigmoid.id, EdgeType::Internal, 1.0F, {0.95F, 0.55F, 0.95F});
+        }
     }
-
-    soma.selected = true;
     return graph;
 }
 }

@@ -29,7 +29,9 @@ public:
     void Reserve(std::size_t nodeCapacity, std::size_t edgeCapacity);
 
     [[nodiscard]] std::span<const Node> Nodes() const;
+    [[nodiscard]] std::span<Node> MutableNodes();
     [[nodiscard]] std::span<const Edge> Edges() const;
+    [[nodiscard]] std::span<Edge> MutableEdges();
     [[nodiscard]] Node* FindNode(std::uint32_t nodeId);
     [[nodiscard]] const Node* FindNode(std::uint32_t nodeId) const;
     [[nodiscard]] Edge* FindEdge(std::uint32_t edgeId);

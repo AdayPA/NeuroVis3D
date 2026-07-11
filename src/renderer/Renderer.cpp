@@ -21,6 +21,40 @@
 
 namespace neurovis
 {
+namespace
+{
+const char* NodeTypeName(const NodeType type)
+{
+    switch (type)
+    {
+        case NodeType::Input:
+            return "Input";
+        case NodeType::Dense:
+            return "Dense";
+        case NodeType::Convolution:
+            return "Convolution";
+        case NodeType::Pooling:
+            return "Pooling";
+        case NodeType::Activation:
+            return "Activation";
+        case NodeType::BatchNorm:
+            return "BatchNorm";
+        case NodeType::Flatten:
+            return "Flatten";
+        case NodeType::Output:
+            return "Output";
+        case NodeType::Soma:
+            return "Soma";
+        case NodeType::Dendrite:
+            return "Dendrite";
+        case NodeType::Operation:
+            return "Operation";
+    }
+
+    return "Node";
+}
+}
+
 Renderer::Renderer(Window& window)
     : lastFrameTime_(std::chrono::steady_clock::now())
 {
@@ -81,6 +115,7 @@ void Renderer::BeginFrame(const Window& window)
 
 void Renderer::RenderScene(Scene& scene, const Camera& camera)
 {
+    ProcessGraphInteraction(scene, camera);
     const Graph& graph = scene.GetGraph();
     RenderGrid(camera, currentAspectRatio_);
     RenderAxis(camera, currentAspectRatio_);
@@ -161,6 +196,24 @@ void Renderer::RenderDebugUI(const Camera& camera, Scene& scene, const Graph& gr
     {
         scene.SetActiveDemo(static_cast<DemoScene>(activeDemo));
     }
+    ImGui::SameLine();
+    if (ImGui::Button("Back"))
+    {
+        scene.NavigateBack();
+    }
+
+    const GraphView view = scene.CurrentView();
+    ImGui::TextUnformatted("Path:");
+    for (std::size_t index = 0; index < view.Path().size(); ++index)
+    {
+        if (index > 0)
+        {
+            ImGui::SameLine();
+            ImGui::TextUnformatted(">");
+            ImGui::SameLine();
+        }
+        ImGui::TextUnformatted(view.Path()[index].label.c_str());
+    }
     ImGui::Separator();
     ImGui::Text("FPS: %.1f", fps_);
     ImGui::Text("Frame Time: %.3f ms", frameTimeMs_);
@@ -188,6 +241,59 @@ void Renderer::RenderDebugUI(const Camera& camera, Scene& scene, const Graph& gr
     ImGui::Text("Camera Target: %.2f, %.2f, %.2f", target.x, target.y, target.z);
     ImGui::Text("Camera Distance: %.2f", camera.Distance());
     ImGui::End();
+
+    ImGui::Begin("Graph Inspector");
+    const Node* inspectorNode = scene.SelectedNode();
+    if (inspectorNode == nullptr)
+    {
+        ImGui::TextUnformatted("Selected Node: none");
+    }
+    else
+    {
+        ImGui::Text("Node ID: %u", inspectorNode->id);
+        ImGui::Text("Node Type: %s", NodeTypeName(inspectorNode->type));
+        ImGui::Text("Parent Graph: %s", view.Path().empty() ? "Network" : view.Path().back().label.c_str());
+        ImGui::Text("Child Graph Exists: %s", inspectorNode->childGraph ? "yes" : "no");
+
+        if (inspectorNode->childGraph)
+        {
+            ImGui::Text("Child Nodes: %zu", inspectorNode->childGraph->NodeCount());
+            ImGui::Text("Child Edges: %zu", inspectorNode->childGraph->EdgeCount());
+        }
+        else
+        {
+            ImGui::TextUnformatted("Child Nodes: 0");
+            ImGui::TextUnformatted("Child Edges: 0");
+        }
+    }
+    ImGui::End();
+}
+
+void Renderer::ProcessGraphInteraction(Scene& scene, const Camera& camera)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.WantCaptureMouse)
+    {
+        return;
+    }
+
+    if (!ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+    {
+        return;
+    }
+
+    const bool selected = scene.SelectNodeAt(
+        camera,
+        currentAspectRatio_,
+        static_cast<int>(io.DisplaySize.x),
+        static_cast<int>(io.DisplaySize.y),
+        io.MousePos.x,
+        io.MousePos.y);
+
+    if (selected && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+    {
+        scene.EnterSelectedChild();
+    }
 }
 
 void Renderer::UpdateFrameTiming()

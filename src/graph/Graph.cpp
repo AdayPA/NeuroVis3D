@@ -135,7 +135,17 @@ std::span<const Node> Graph::Nodes() const
     return nodes_;
 }
 
+std::span<Node> Graph::MutableNodes()
+{
+    return nodes_;
+}
+
 std::span<const Edge> Graph::Edges() const
+{
+    return edges_;
+}
+
+std::span<Edge> Graph::MutableEdges()
 {
     return edges_;
 }
