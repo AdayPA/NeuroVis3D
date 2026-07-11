@@ -1,6 +1,7 @@
 #include "graph/Graph.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace neurovis
 {
@@ -36,6 +37,12 @@ glm::vec3 ColorForNodeType(const NodeType type)
 
     return {0.8F, 0.8F, 0.8F};
 }
+}
+
+Graph::Graph(std::string name, std::string type)
+    : name_(std::move(name)),
+      type_(std::move(type))
+{
 }
 
 Node& Graph::AddNode(const glm::vec3& position, const glm::vec3& color, const float radius)
@@ -130,6 +137,16 @@ void Graph::Reserve(const std::size_t nodeCapacity, const std::size_t edgeCapaci
     edges_.reserve(edgeCapacity);
 }
 
+void Graph::SetName(std::string name)
+{
+    name_ = std::move(name);
+}
+
+void Graph::SetType(std::string type)
+{
+    type_ = std::move(type);
+}
+
 std::span<const Node> Graph::Nodes() const
 {
     return nodes_;
@@ -220,5 +237,15 @@ std::optional<std::uint32_t> Graph::SelectedNodeId() const
     }
 
     return iterator->id;
+}
+
+const std::string& Graph::Name() const
+{
+    return name_;
+}
+
+const std::string& Graph::Type() const
+{
+    return type_;
 }
 }

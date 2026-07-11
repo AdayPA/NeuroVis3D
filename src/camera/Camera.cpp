@@ -2,6 +2,7 @@
 
 #include <glm/common.hpp>
 #include <glm/ext/scalar_constants.hpp>
+#include <glm/exponential.hpp>
 #include <glm/geometric.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/trigonometric.hpp>
@@ -18,12 +19,14 @@ Camera::Camera()
 void Camera::SetTarget(const glm::vec3& target)
 {
     target_ = target;
+    desiredTarget_ = target;
     UpdatePosition();
 }
 
 void Camera::SetDistance(const float distance)
 {
     distance_ = std::max(0.05F, distance);
+    desiredDistance_ = distance_;
     UpdatePosition();
 }
 
@@ -37,9 +40,11 @@ void Camera::SetPerspective(const float verticalFovDegrees, const float nearPlan
 void Camera::Orbit(const float deltaYawRadians, const float deltaPitchRadians)
 {
     yaw_ += deltaYawRadians;
+    desiredYaw_ = yaw_;
 
     constexpr float pitchLimit = glm::half_pi<float>() - 0.01F;
     pitch_ = glm::clamp(pitch_ + deltaPitchRadians, -pitchLimit, pitchLimit);
+    desiredPitch_ = pitch_;
 
     UpdatePosition();
 }
@@ -52,6 +57,7 @@ void Camera::Pan(const float deltaX, const float deltaY)
     const float panScale = distance_ * 0.0015F;
 
     target_ += (-right * deltaX + up * deltaY) * panScale;
+    desiredTarget_ = target_;
     UpdatePosition();
 }
 
@@ -62,10 +68,20 @@ void Camera::Zoom(const float amount)
 
 void Camera::Frame(const glm::vec3& target, const float radius)
 {
-    target_ = target;
-    distance_ = std::max(4.0F, radius * 1.65F);
-    yaw_ = -0.55F;
-    pitch_ = 0.38F;
+    desiredTarget_ = target;
+    desiredDistance_ = std::max(4.0F, radius * 1.65F);
+    desiredYaw_ = -0.55F;
+    desiredPitch_ = 0.38F;
+    UpdatePosition();
+}
+
+void Camera::Update(const float deltaSeconds)
+{
+    const float alpha = 1.0F - glm::exp(-10.0F * std::max(0.0F, deltaSeconds));
+    target_ = glm::mix(target_, desiredTarget_, alpha);
+    distance_ = glm::mix(distance_, desiredDistance_, alpha);
+    yaw_ = glm::mix(yaw_, desiredYaw_, alpha);
+    pitch_ = glm::mix(pitch_, desiredPitch_, alpha);
     UpdatePosition();
 }
 

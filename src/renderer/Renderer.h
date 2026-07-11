@@ -45,9 +45,11 @@ public:
 private:
     void RenderGrid(const Camera& camera, float aspectRatio);
     void RenderAxis(const Camera& camera, float aspectRatio);
+    void RenderGraphCenterGizmo(const glm::vec3& center, const Camera& camera, float aspectRatio);
     void RenderPrimitives(const Graph& graph, const Camera& camera, float aspectRatio);
     void RenderDebugUI(const Camera& camera, Scene& scene, const Graph& graph);
     void ProcessGraphInteraction(Scene& scene, const Camera& camera);
+    void ApplyFilters(Scene& scene);
     void UpdateFrameTiming();
 
     GraphRenderer graphRenderer_;
@@ -66,5 +68,14 @@ private:
     float fps_{0.0F};
     float frameTimeMs_{0.0F};
     float currentAspectRatio_{1.0F};
+    char searchBuffer_[64]{};
+    bool showInspector_{true};
+    bool showInputs_{true};
+    bool showDense_{true};
+    bool showConv_{true};
+    bool showPool_{true};
+    bool showSoma_{true};
+    bool showDendrites_{true};
+    bool showOperations_{true};
 };
 }

@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <optional>
 #include <span>
+#include <string>
 #include <vector>
 
 namespace neurovis
@@ -14,6 +15,7 @@ class Graph final
 {
 public:
     Graph() = default;
+    explicit Graph(std::string name, std::string type = "Graph");
 
     Node& AddNode(const glm::vec3& position, const glm::vec3& color, float radius);
     Node& AddNode(const glm::vec3& position, NodeType type, float radius);
@@ -27,6 +29,8 @@ public:
     bool RemoveEdge(std::uint32_t edgeId);
     void Clear();
     void Reserve(std::size_t nodeCapacity, std::size_t edgeCapacity);
+    void SetName(std::string name);
+    void SetType(std::string type);
 
     [[nodiscard]] std::span<const Node> Nodes() const;
     [[nodiscard]] std::span<Node> MutableNodes();
@@ -41,10 +45,14 @@ public:
     [[nodiscard]] std::size_t NodeCount() const;
     [[nodiscard]] std::size_t EdgeCount() const;
     [[nodiscard]] std::optional<std::uint32_t> SelectedNodeId() const;
+    [[nodiscard]] const std::string& Name() const;
+    [[nodiscard]] const std::string& Type() const;
 
 private:
     std::vector<Node> nodes_;
     std::vector<Edge> edges_;
+    std::string name_{"Graph"};
+    std::string type_{"Graph"};
     std::uint32_t nextNodeId_{1};
     std::uint32_t nextEdgeId_{1};
 };

@@ -7,6 +7,8 @@
 
 #include <glm/gtc/matrix_transform.hpp>
 
+#include <algorithm>
+
 namespace neurovis
 {
 GraphRenderStats GraphRenderer::RenderGraph(const Graph& graph,
@@ -47,14 +49,32 @@ GraphRenderStats GraphRenderer::RenderNodes(const Graph& graph,
         }
 
         Material material;
-        material.color = node.selected ? glm::vec3{1.0F, 0.92F, 0.28F} : node.color;
+        material.color = node.color;
+        if (node.hovered)
+        {
+            material.color = glm::min(material.color * 1.25F, glm::vec3{1.0F});
+        }
+        if (node.selected)
+        {
+            material.color = glm::vec3{1.0F, 0.92F, 0.22F};
+        }
+
+        glm::mat4 model = node.transform.ModelMatrix();
+        if (node.selected)
+        {
+            model = glm::scale(model, glm::vec3{1.25F});
+        }
+        else if (node.hovered)
+        {
+            model = glm::scale(model, glm::vec3{1.12F});
+        }
 
         PrimitiveRenderResult result = primitiveRenderer.RenderSphere(
             nodeMesh,
             nodeShader,
             camera,
             aspectRatio,
-            node.transform.ModelMatrix(),
+            model,
             material);
 
         stats.drawCalls += result.drawCalls;

@@ -34,6 +34,7 @@ struct Node final
     glm::vec3 color{0.25F, 0.55F, 1.0F};
     float radius{0.25F};
     bool selected{false};
+    bool hovered{false};
     bool visible{true};
     std::shared_ptr<Graph> childGraph{};
 };

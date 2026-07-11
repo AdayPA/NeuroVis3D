@@ -22,8 +22,14 @@ public:
     void Update(float deltaSeconds);
     void SetActiveDemo(DemoScene demo);
     bool SelectNodeAt(const Camera& camera, float aspectRatio, int viewportWidth, int viewportHeight, double mouseX, double mouseY);
+    bool HoverNodeAt(const Camera& camera, float aspectRatio, int viewportWidth, int viewportHeight, double mouseX, double mouseY);
+    bool SelectNodeById(std::uint32_t nodeId);
     bool EnterSelectedChild();
     bool NavigateBack();
+    bool NavigateToDepth(std::size_t depth);
+    bool FrameSelectedNode();
+    void FrameCurrentGraph();
+    void SetNodeTypeVisible(NodeType type, bool visible);
 
     [[nodiscard]] const Graph& GetGraph() const;
     [[nodiscard]] Graph& GetGraph();
@@ -41,6 +47,7 @@ private:
     [[nodiscard]] static Graph BuildMLPDemo();
     [[nodiscard]] static Graph BuildCNNDemo();
     [[nodiscard]] static Graph BuildDendroNNDemo();
+    void ApplyVisibility(Graph& graph, NodeType type, bool visible);
 
     Graph graph_;
     GraphNavigator navigator_;

@@ -72,6 +72,25 @@ public:
         return true;
     }
 
+    bool NavigateToDepth(const std::size_t depth)
+    {
+        if (depth == 0)
+        {
+            stack_.clear();
+            ClearSelection();
+            return true;
+        }
+
+        if (depth > stack_.size())
+        {
+            return false;
+        }
+
+        stack_.resize(depth);
+        ClearSelection();
+        return true;
+    }
+
     bool EnterSelectedChild()
     {
         Graph* graph = CurrentGraph();
@@ -107,6 +126,54 @@ public:
         return selectedNodeId_;
     }
 
+    bool SelectNodeById(const std::uint32_t nodeId)
+    {
+        Graph* graph = CurrentGraph();
+        if (graph == nullptr)
+        {
+            return false;
+        }
+
+        Node* node = graph->FindNode(nodeId);
+        if (node == nullptr || !node->visible)
+        {
+            return false;
+        }
+
+        ClearSelection();
+        node->selected = true;
+        selectedNodeId_ = node->id;
+        return true;
+    }
+
+    bool UpdateHoverAt(const Camera& camera,
+                       float aspectRatio,
+                       int viewportWidth,
+                       int viewportHeight,
+                       double mouseX,
+                       double mouseY)
+    {
+        Graph* graph = CurrentGraph();
+        if (graph == nullptr)
+        {
+            return false;
+        }
+
+        for (Node& node : graph->MutableNodes())
+        {
+            node.hovered = false;
+        }
+
+        Node* node = PickNode(camera, aspectRatio, viewportWidth, viewportHeight, mouseX, mouseY);
+        if (node == nullptr)
+        {
+            return false;
+        }
+
+        node->hovered = true;
+        return true;
+    }
+
     bool SelectNodeAt(const Camera& camera,
                       float aspectRatio,
                       int viewportWidth,
@@ -114,51 +181,7 @@ public:
                       double mouseX,
                       double mouseY)
     {
-        Graph* graph = CurrentGraph();
-        if (graph == nullptr || viewportWidth <= 0 || viewportHeight <= 0)
-        {
-            return false;
-        }
-
-        const glm::mat4 viewProjection = camera.ProjectionMatrix(aspectRatio) * camera.ViewMatrix();
-        const float flippedY = static_cast<float>(viewportHeight) - static_cast<float>(mouseY);
-
-        Node* nearestNode = nullptr;
-        float nearestDistance = std::numeric_limits<float>::max();
-
-        for (Node& node : graph->MutableNodes())
-        {
-            if (!node.visible)
-            {
-                continue;
-            }
-
-            const glm::vec4 clip = viewProjection * glm::vec4{node.transform.position, 1.0F};
-            if (clip.w <= 0.0F)
-            {
-                continue;
-            }
-
-            const glm::vec3 ndc = glm::vec3{clip} / clip.w;
-            if (ndc.z < -1.0F || ndc.z > 1.0F)
-            {
-                continue;
-            }
-
-            const float screenX = (ndc.x * 0.5F + 0.5F) * static_cast<float>(viewportWidth);
-            const float screenY = (ndc.y * 0.5F + 0.5F) * static_cast<float>(viewportHeight);
-            const float dx = screenX - static_cast<float>(mouseX);
-            const float dy = screenY - flippedY;
-            const float distance = std::sqrt(dx * dx + dy * dy);
-            const float threshold = std::max(18.0F, node.radius * 90.0F);
-
-            if (distance <= threshold && distance < nearestDistance)
-            {
-                nearestNode = &node;
-                nearestDistance = distance;
-            }
-        }
-
+        Node* nearestNode = PickNode(camera, aspectRatio, viewportWidth, viewportHeight, mouseX, mouseY);
         ClearSelection();
         if (nearestNode == nullptr)
         {
@@ -174,7 +197,7 @@ private:
     [[nodiscard]] std::vector<GraphPathEntry> BuildPath() const
     {
         std::vector<GraphPathEntry> path;
-        path.push_back({0, "Network"});
+        path.push_back({0, root_ != nullptr ? root_->Name() : "Network"});
 
         Graph* graph = root_;
         for (const std::uint32_t nodeId : stack_)
@@ -252,5 +275,60 @@ private:
     Graph* root_{nullptr};
     std::vector<std::uint32_t> stack_{};
     std::optional<std::uint32_t> selectedNodeId_{};
+
+    Node* PickNode(const Camera& camera,
+                   const float aspectRatio,
+                   const int viewportWidth,
+                   const int viewportHeight,
+                   const double mouseX,
+                   const double mouseY) const
+    {
+        Graph* graph = CurrentGraph();
+        if (graph == nullptr || viewportWidth <= 0 || viewportHeight <= 0)
+        {
+            return nullptr;
+        }
+
+        const glm::mat4 viewProjection = camera.ProjectionMatrix(aspectRatio) * camera.ViewMatrix();
+        const float flippedY = static_cast<float>(viewportHeight) - static_cast<float>(mouseY);
+
+        Node* nearestNode = nullptr;
+        float nearestDistance = std::numeric_limits<float>::max();
+
+        for (Node& node : graph->MutableNodes())
+        {
+            if (!node.visible)
+            {
+                continue;
+            }
+
+            const glm::vec4 clip = viewProjection * glm::vec4{node.transform.position, 1.0F};
+            if (clip.w <= 0.0F)
+            {
+                continue;
+            }
+
+            const glm::vec3 ndc = glm::vec3{clip} / clip.w;
+            if (ndc.z < -1.0F || ndc.z > 1.0F)
+            {
+                continue;
+            }
+
+            const float screenX = (ndc.x * 0.5F + 0.5F) * static_cast<float>(viewportWidth);
+            const float screenY = (ndc.y * 0.5F + 0.5F) * static_cast<float>(viewportHeight);
+            const float dx = screenX - static_cast<float>(mouseX);
+            const float dy = screenY - flippedY;
+            const float distance = std::sqrt(dx * dx + dy * dy);
+            const float threshold = std::max(18.0F, node.radius * 105.0F);
+
+            if (distance <= threshold && distance < nearestDistance)
+            {
+                nearestNode = &node;
+                nearestDistance = distance;
+            }
+        }
+
+        return nearestNode;
+    }
 };
 }

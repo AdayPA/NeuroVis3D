@@ -81,6 +81,26 @@ bool Scene::SelectNodeAt(const Camera& camera,
     return navigator_.SelectNodeAt(camera, aspectRatio, viewportWidth, viewportHeight, mouseX, mouseY);
 }
 
+bool Scene::HoverNodeAt(const Camera& camera,
+                        const float aspectRatio,
+                        const int viewportWidth,
+                        const int viewportHeight,
+                        const double mouseX,
+                        const double mouseY)
+{
+    return navigator_.UpdateHoverAt(camera, aspectRatio, viewportWidth, viewportHeight, mouseX, mouseY);
+}
+
+bool Scene::SelectNodeById(const std::uint32_t nodeId)
+{
+    const bool selected = navigator_.SelectNodeById(nodeId);
+    if (selected)
+    {
+        FrameSelectedNode();
+    }
+    return selected;
+}
+
 bool Scene::EnterSelectedChild()
 {
     const bool entered = navigator_.EnterSelectedChild();
@@ -91,6 +111,48 @@ bool Scene::EnterSelectedChild()
     }
 
     return entered;
+}
+
+bool Scene::NavigateToDepth(const std::size_t depth)
+{
+    const bool navigated = navigator_.NavigateToDepth(depth);
+    if (navigated)
+    {
+        UpdateBounds();
+        cameraFrameRequested_ = true;
+    }
+    return navigated;
+}
+
+bool Scene::FrameSelectedNode()
+{
+    const Node* node = navigator_.SelectedNode();
+    if (node == nullptr)
+    {
+        return false;
+    }
+
+    graphCenter_ = node->transform.position;
+    graphRadius_ = std::max(2.5F, node->radius * 6.0F);
+    cameraFrameRequested_ = true;
+    return true;
+}
+
+void Scene::FrameCurrentGraph()
+{
+    UpdateBounds();
+    cameraFrameRequested_ = true;
+}
+
+void Scene::SetNodeTypeVisible(const NodeType type, const bool visible)
+{
+    Graph* graph = navigator_.CurrentView().MutableGraph();
+    if (graph == nullptr)
+    {
+        return;
+    }
+
+    ApplyVisibility(*graph, type, visible);
 }
 
 bool Scene::NavigateBack()
@@ -154,6 +216,26 @@ GraphView Scene::CurrentView() const
     return navigator_.CurrentView();
 }
 
+void Scene::ApplyVisibility(Graph& graph, const NodeType type, const bool visible)
+{
+    for (Node& node : graph.MutableNodes())
+    {
+        if (node.type == type)
+        {
+            node.visible = visible;
+            if (!visible)
+            {
+                node.selected = false;
+                node.hovered = false;
+            }
+        }
+        if (node.childGraph)
+        {
+            ApplyVisibility(*node.childGraph, type, visible);
+        }
+    }
+}
+
 void Scene::Rebuild()
 {
     switch (activeDemo_)
@@ -205,16 +287,21 @@ void Scene::UpdateBounds()
 Graph Scene::BuildMLPDemo()
 {
     NetworkBuilder builder;
-    return builder.Input(4)
-                  .Dense(5)
-                  .Dense(4)
-                  .Output(2)
-                  .Build();
+    Graph graph = builder.Input(4)
+                         .Dense(5)
+                         .Dense(4)
+                         .Output(2)
+                         .Build();
+    graph.SetName("MLP");
+    graph.SetType("Network");
+    return graph;
 }
 
 Graph Scene::BuildCNNDemo()
 {
     Graph graph;
+    graph.SetName("Simple CNN");
+    graph.SetType("Convolutional Network");
     graph.Reserve(8, 7);
 
     std::vector<std::uint32_t> nodeIds;
@@ -236,6 +323,8 @@ Graph Scene::BuildCNNDemo()
 Graph Scene::BuildDendroNNDemo()
 {
     Graph graph;
+    graph.SetName("DendroNN");
+    graph.SetType("Hierarchical Network");
     graph.Reserve(2, 1);
 
     Node& network = AddTypedNode(graph, {-4.2F, 1.0F, 0.0F}, NodeType::Input, 0.36F);
@@ -243,6 +332,8 @@ Graph Scene::BuildDendroNNDemo()
 
     graph.AddEdge(network.id, neuron.id, EdgeType::Connection, 1.0F, {0.70F, 0.74F, 0.86F});
     neuron.childGraph = std::make_shared<Graph>();
+    neuron.childGraph->SetName("Neuron Internal Graph");
+    neuron.childGraph->SetType("Neuron");
     neuron.selected = true;
 
     Graph& neuronGraph = *neuron.childGraph;
@@ -255,6 +346,8 @@ Graph Scene::BuildDendroNNDemo()
         const float z = dendriteZ[dendriteIndex];
         Node& dendrite = AddTypedNode(neuronGraph, {0.8F, 1.0F, z}, NodeType::Dendrite, 0.36F);
         dendrite.childGraph = std::make_shared<Graph>();
+        dendrite.childGraph->SetName("Operation Graph");
+        dendrite.childGraph->SetType("Dendritic Operations");
         neuronGraph.AddEdge(soma.id, dendrite.id, EdgeType::Dendritic, 1.0F, {0.25F, 0.95F, 0.98F});
 
         dendrite.childGraph->Reserve(4, 3);
