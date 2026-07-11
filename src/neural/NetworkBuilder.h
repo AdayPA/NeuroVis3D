@@ -69,7 +69,7 @@ public:
 
             for (std::size_t unitIndex = 0; unitIndex < layer->UnitCount(); ++unitIndex)
             {
-                Node& node = graph.AddNode({0.0F, 1.0F, 0.0F}, ColorForLayer(layer->Kind()), RadiusForLayer(layer->Kind()));
+                Node& node = graph.AddNode({0.0F, 1.0F, 0.0F}, TypeForLayer(layer->Kind()), RadiusForLayer(layer->Kind()));
                 nodeIds.push_back(node.id);
             }
 
@@ -145,19 +145,19 @@ private:
         return count;
     }
 
-    [[nodiscard]] static glm::vec3 ColorForLayer(const LayerKind kind)
+    [[nodiscard]] static NodeType TypeForLayer(const LayerKind kind)
     {
         switch (kind)
         {
             case LayerKind::Input:
-                return {0.22F, 0.58F, 1.0F};
+                return NodeType::Input;
             case LayerKind::Dense:
-                return {0.96F, 0.62F, 0.22F};
+                return NodeType::Dense;
             case LayerKind::Output:
-                return {0.35F, 0.95F, 0.56F};
+                return NodeType::Output;
         }
 
-        return {0.8F, 0.8F, 0.8F};
+        return NodeType::Dense;
     }
 
     [[nodiscard]] static float RadiusForLayer(const LayerKind kind)
@@ -165,11 +165,11 @@ private:
         switch (kind)
         {
             case LayerKind::Input:
-                return 0.22F;
-            case LayerKind::Dense:
-                return 0.26F;
-            case LayerKind::Output:
                 return 0.28F;
+            case LayerKind::Dense:
+                return 0.32F;
+            case LayerKind::Output:
+                return 0.34F;
         }
 
         return 0.24F;

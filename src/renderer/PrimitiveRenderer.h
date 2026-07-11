@@ -60,7 +60,9 @@ public:
         shader.SetMat4("uView", camera.ViewMatrix());
         shader.SetMat4("uProjection", camera.ProjectionMatrix(aspectRatio));
 
+        glLineWidth(2.0F);
         lineMesh->Draw();
+        glLineWidth(1.0F);
 
         PrimitiveRenderResult result;
         result.drawCalls = 1;

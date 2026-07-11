@@ -37,7 +37,7 @@ public:
     Renderer& operator=(Renderer&&) = delete;
 
     void BeginFrame(const Window& window);
-    void RenderScene(const Scene& scene, const Camera& camera);
+    void RenderScene(Scene& scene, const Camera& camera);
     void EndFrame();
 
     [[nodiscard]] const RenderStats& Stats() const;
@@ -46,7 +46,7 @@ private:
     void RenderGrid(const Camera& camera, float aspectRatio);
     void RenderAxis(const Camera& camera, float aspectRatio);
     void RenderPrimitives(const Graph& graph, const Camera& camera, float aspectRatio);
-    void RenderDebugUI(const Camera& camera, const Graph& graph);
+    void RenderDebugUI(const Camera& camera, Scene& scene, const Graph& graph);
     void UpdateFrameTiming();
 
     GraphRenderer graphRenderer_;

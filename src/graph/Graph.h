@@ -16,7 +16,13 @@ public:
     Graph() = default;
 
     Node& AddNode(const glm::vec3& position, const glm::vec3& color, float radius);
+    Node& AddNode(const glm::vec3& position, NodeType type, float radius);
     Edge* AddEdge(std::uint32_t sourceNodeId, std::uint32_t destinationNodeId, float weight, const glm::vec3& color);
+    Edge* AddEdge(std::uint32_t sourceNodeId,
+                  std::uint32_t destinationNodeId,
+                  EdgeType type,
+                  float weight,
+                  const glm::vec3& color);
     bool RemoveNode(std::uint32_t nodeId);
     bool RemoveEdge(std::uint32_t edgeId);
     void Clear();

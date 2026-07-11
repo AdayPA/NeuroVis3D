@@ -17,6 +17,7 @@ public:
     void Orbit(float deltaYawRadians, float deltaPitchRadians);
     void Pan(float deltaX, float deltaY);
     void Zoom(float amount);
+    void Frame(const glm::vec3& target, float radius);
 
     [[nodiscard]] glm::mat4 ViewMatrix() const;
     [[nodiscard]] glm::mat4 ProjectionMatrix(float aspectRatio) const;
@@ -29,11 +30,11 @@ public:
 private:
     void UpdatePosition();
 
-    glm::vec3 target_{0.0F, 0.0F, 0.0F};
-    glm::vec3 position_{0.0F, 0.0F, 8.0F};
-    float distance_{8.0F};
-    float yaw_{0.0F};
-    float pitch_{0.35F};
+    glm::vec3 target_{0.0F, 1.0F, 0.0F};
+    glm::vec3 position_{0.0F, 0.0F, 9.5F};
+    float distance_{9.5F};
+    float yaw_{-0.55F};
+    float pitch_{0.38F};
     float verticalFovDegrees_{45.0F};
     float nearPlane_{0.1F};
     float farPlane_{1000.0F};

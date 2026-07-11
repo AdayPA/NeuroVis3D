@@ -4,6 +4,40 @@
 
 namespace neurovis
 {
+namespace
+{
+glm::vec3 ColorForNodeType(const NodeType type)
+{
+    switch (type)
+    {
+        case NodeType::Input:
+            return {0.12F, 0.52F, 1.0F};
+        case NodeType::Dense:
+            return {0.15F, 0.82F, 0.35F};
+        case NodeType::Convolution:
+            return {1.0F, 0.55F, 0.12F};
+        case NodeType::Pooling:
+            return {0.62F, 0.30F, 0.95F};
+        case NodeType::Activation:
+            return {1.0F, 0.88F, 0.18F};
+        case NodeType::BatchNorm:
+            return {0.30F, 0.72F, 0.92F};
+        case NodeType::Flatten:
+            return {0.62F, 0.65F, 0.70F};
+        case NodeType::Output:
+            return {1.0F, 0.20F, 0.18F};
+        case NodeType::Soma:
+            return {0.96F, 0.96F, 0.92F};
+        case NodeType::Dendrite:
+            return {0.12F, 0.92F, 0.95F};
+        case NodeType::Operation:
+            return {1.0F, 0.22F, 0.92F};
+    }
+
+    return {0.8F, 0.8F, 0.8F};
+}
+}
+
 Node& Graph::AddNode(const glm::vec3& position, const glm::vec3& color, const float radius)
 {
     Node node;
@@ -17,8 +51,24 @@ Node& Graph::AddNode(const glm::vec3& position, const glm::vec3& color, const fl
     return nodes_.back();
 }
 
+Node& Graph::AddNode(const glm::vec3& position, const NodeType type, const float radius)
+{
+    Node& node = AddNode(position, ColorForNodeType(type), radius);
+    node.type = type;
+    return node;
+}
+
 Edge* Graph::AddEdge(const std::uint32_t sourceNodeId,
                      const std::uint32_t destinationNodeId,
+                     const float weight,
+                     const glm::vec3& color)
+{
+    return AddEdge(sourceNodeId, destinationNodeId, EdgeType::Connection, weight, color);
+}
+
+Edge* Graph::AddEdge(const std::uint32_t sourceNodeId,
+                     const std::uint32_t destinationNodeId,
+                     const EdgeType type,
                      const float weight,
                      const glm::vec3& color)
 {
@@ -29,6 +79,7 @@ Edge* Graph::AddEdge(const std::uint32_t sourceNodeId,
 
     Edge edge;
     edge.id = nextEdgeId_++;
+    edge.type = type;
     edge.sourceNodeId = sourceNodeId;
     edge.destinationNodeId = destinationNodeId;
     edge.weight = weight;

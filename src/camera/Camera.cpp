@@ -60,6 +60,15 @@ void Camera::Zoom(const float amount)
     SetDistance(distance_ * std::max(0.05F, 1.0F - amount * 0.1F));
 }
 
+void Camera::Frame(const glm::vec3& target, const float radius)
+{
+    target_ = target;
+    distance_ = std::max(4.0F, radius * 1.65F);
+    yaw_ = -0.55F;
+    pitch_ = 0.38F;
+    UpdatePosition();
+}
+
 glm::mat4 Camera::ViewMatrix() const
 {
     return glm::lookAt(position_, target_, glm::vec3{0.0F, 1.0F, 0.0F});

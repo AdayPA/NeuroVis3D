@@ -79,13 +79,13 @@ void Renderer::BeginFrame(const Window& window)
     ImGui::NewFrame();
 }
 
-void Renderer::RenderScene(const Scene& scene, const Camera& camera)
+void Renderer::RenderScene(Scene& scene, const Camera& camera)
 {
     const Graph& graph = scene.GetGraph();
     RenderGrid(camera, currentAspectRatio_);
     RenderAxis(camera, currentAspectRatio_);
     RenderPrimitives(graph, camera, currentAspectRatio_);
-    RenderDebugUI(camera, graph);
+    RenderDebugUI(camera, scene, graph);
 }
 
 void Renderer::EndFrame()
@@ -152,9 +152,16 @@ void Renderer::RenderPrimitives(const Graph& graph, const Camera& camera, const 
     stats_.triangleCount += graphStats_.triangleCount;
 }
 
-void Renderer::RenderDebugUI(const Camera& camera, const Graph& graph)
+void Renderer::RenderDebugUI(const Camera& camera, Scene& scene, const Graph& graph)
 {
     ImGui::Begin("NeuroVis3D Debug");
+    const char* demoNames[] = {"MLP", "CNN", "DendroNN"};
+    int activeDemo = static_cast<int>(scene.ActiveDemo());
+    if (ImGui::Combo("Scene", &activeDemo, demoNames, IM_ARRAYSIZE(demoNames)))
+    {
+        scene.SetActiveDemo(static_cast<DemoScene>(activeDemo));
+    }
+    ImGui::Separator();
     ImGui::Text("FPS: %.1f", fps_);
     ImGui::Text("Frame Time: %.3f ms", frameTimeMs_);
     ImGui::Separator();
